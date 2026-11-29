@@ -44,5 +44,5 @@ jobs:
       - name: Typecheck / lint web
         working-directory: web
         run: |
-          npx tsc --noEmit
+          npm run typecheck
           npm run lint
