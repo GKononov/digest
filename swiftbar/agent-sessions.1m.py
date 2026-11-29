@@ -1,15 +1,37 @@
 #!/usr/bin/env python3
-import json, os
+"""
+SwiftBar plugin: Agent Sessions Monitor
+
+Reads session data from JSON file and renders:
+- menu bar icon with count of sessions requiring user reply
+- grouped list by status
+- per-session details: required user action, next step, last activity
+"""
+
+from __future__ import annotations
+
+import json
+import os
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
-DATA = Path(os.environ.get(
+DATA_PATH = os.environ.get(
     "SESSION_MONITOR_DATA",
     str(Path.home() / "Library/Application Support/SwiftBar/session-monitor/sessions.json"),
-)).expanduser()
+)
 
-LABELS = {
+STATUS_ORDER = [
+    "needs_reply",
+    "blocked",
+    "in_progress",
+    "waiting_external",
+    "done",
+    "unknown",
+]
+
+STATUS_LABELS = {
     "needs_reply": "Ждут твоего ответа",
     "blocked": "Заблокированы",
     "in_progress": "В работе",
@@ -17,58 +39,120 @@ LABELS = {
     "done": "Готово",
     "unknown": "Без статуса",
 }
-ORDER = list(LABELS)
 
-def fmt(v):
-    if not v:
+
+def _read_data(path: str) -> dict[str, Any]:
+    file_path = Path(path).expanduser()
+    if not file_path.exists():
+        return {
+            "updatedAt": None,
+            "sessions": [],
+            "error": f"Файл не найден: {file_path}",
+        }
+
+    try:
+        payload = json.loads(file_path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "updatedAt": None,
+            "sessions": [],
+            "error": f"Не удалось прочитать JSON: {exc}",
+        }
+
+    sessions = payload.get("sessions", [])
+    if not isinstance(sessions, list):
+        sessions = []
+
+    return {
+        "updatedAt": payload.get("updatedAt"),
+        "sessions": sessions,
+        "error": None,
+    }
+
+
+def _fmt_time(value: str | None) -> str:
+    if not value:
         return "неизвестно"
     try:
-        return datetime.fromisoformat(v.replace("Z", "+00:00")).strftime("%Y-%m-%d %H:%M")
-    except Exception:
-        return str(v)
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return dt.strftime("%Y-%m-%d %H:%M")
+    except Exception:  # noqa: BLE001
+        return value
 
-payload = {"sessions": [], "updatedAt": None, "error": None}
-if not DATA.exists():
-    payload["error"] = f"Файл не найден: {DATA}"
-else:
-    try:
-        payload.update(json.loads(DATA.read_text(encoding="utf-8")))
-    except Exception as e:
-        payload["error"] = f"Не удалось прочитать JSON: {e}"
 
-sessions = [s for s in payload.get("sessions", []) if isinstance(s, dict)]
-waiting = sum(1 for s in sessions if s.get("status") == "needs_reply")
-print(f"🤖 {waiting}")
-print("---")
-if payload.get("error"):
-    print(f"Ошибка: {payload['error']}")
+def _menu_bar_title(waiting_count: int) -> str:
+    icon = "🤖"
+    if waiting_count > 0:
+        return f"{icon} {waiting_count}"
+    return f"{icon} 0"
+
+
+def _session_line(session: dict[str, Any]) -> str:
+    name = str(session.get("name", "Без названия"))
+    source = str(session.get("source", "unknown"))
+    return f"-- {name} ({source})"
+
+
+def _session_details(session: dict[str, Any]) -> list[str]:
+    needs = str(session.get("needsFromUser", "—"))
+    next_step = str(session.get("nextStep", "—"))
+    last_activity = _fmt_time(session.get("lastActivityAt"))
+    status = str(session.get("status", "unknown"))
+    url = session.get("url")
+
+    lines = [
+        f"---- Статус: {status}",
+        f"---- Нужно от тебя: {needs}",
+        f"---- Следующий шаг: {next_step}",
+        f"---- Последняя активность: {last_activity}",
+    ]
+    if isinstance(url, str) and url.strip():
+        lines.append(f"---- Открыть сессию | href={url}")
+    lines.append("---- ---")
+    return lines
+
+
+def main() -> None:
+    data = _read_data(DATA_PATH)
+    sessions: list[dict[str, Any]] = [
+        item for item in data["sessions"] if isinstance(item, dict)
+    ]
+    waiting_count = sum(
+        1 for session in sessions if str(session.get("status", "unknown")) == "needs_reply"
+    )
+
+    print(_menu_bar_title(waiting_count))
     print("---")
-print(f"Сессий всего: {len(sessions)}")
-print(f"Ждут ответа: {waiting}")
-print(f"Файл данных: {DATA}")
-print(f"Обновлено: {fmt(payload.get('updatedAt'))}")
-print("---")
 
-grouped = defaultdict(list)
-for s in sessions:
-    st = s.get("status", "unknown")
-    grouped[st if st in LABELS else "unknown"].append(s)
+    if data["error"]:
+        print(f"Ошибка: {data['error']}")
+        print("---")
 
-for st in ORDER:
-    items = grouped.get(st, [])
-    if not items:
-        continue
-    print(f"{LABELS[st]} ({len(items)})")
-    for s in items:
-        print(f"-- {s.get('name', 'Без названия')} ({s.get('source', 'unknown')})")
-        print(f"---- Статус: {s.get('status', 'unknown')}")
-        print(f"---- Нужно от тебя: {s.get('needsFromUser', '—')}")
-        print(f"---- Следующий шаг: {s.get('nextStep', '—')}")
-        print(f"---- Последняя активность: {fmt(s.get('lastActivityAt'))}")
-        if s.get("url"):
-            print(f"---- Открыть сессию | href={s['url']}")
-        print("---- ---")
+    print(f"Сессий всего: {len(sessions)}")
+    print(f"Ждут ответа: {waiting_count}")
+    print(f"Файл данных: {Path(DATA_PATH).expanduser()}")
+    print(f"Обновлено: {_fmt_time(data.get('updatedAt'))}")
     print("---")
 
-print("Обновить сейчас | refresh=true")
-print(f"Открыть JSON | bash='open' param1='{DATA}' terminal=false")
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for session in sessions:
+        status = str(session.get("status", "unknown"))
+        grouped[status if status in STATUS_LABELS else "unknown"].append(session)
+
+    for status in STATUS_ORDER:
+        items = grouped.get(status, [])
+        if not items:
+            continue
+        print(f"{STATUS_LABELS[status]} ({len(items)})")
+        for session in items:
+            print(_session_line(session))
+            for detail in _session_details(session):
+                print(detail)
+        print("---")
+
+    print("Обновить сейчас | refresh=true")
+    print(f"Открыть JSON | bash='open' param1='{Path(DATA_PATH).expanduser()}' terminal=false")
+
+
+if __name__ == "__main__":
+    main()

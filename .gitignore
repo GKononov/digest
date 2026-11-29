@@ -1,0 +1,9 @@
+# Local runtime/state files (do not publish)
+swiftbar/sessions.json
+swiftbar/sessions.local.json
+
+# User-specific exports from SwiftBar setup
+*.plist.local
+
+# macOS metadata
+.DS_Store

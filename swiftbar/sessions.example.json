@@ -1,0 +1,24 @@
+{
+  "updatedAt": "2026-11-29T13:37:00Z",
+  "sessions": [
+    {
+      "id": "cursor-bc-123",
+      "name": "Cursor: backend-fix",
+      "source": "cursor",
+      "status": "needs_reply",
+      "needsFromUser": "Подтверди, можно ли менять схему БД",
+      "nextStep": "После подтверждения применить миграцию и прогнать тесты",
+      "lastActivityAt": "2026-11-29T13:30:00Z",
+      "url": "https://cursor.com/agents/bc-123"
+    },
+    {
+      "id": "codex-digest",
+      "name": "Codex: дайджест",
+      "source": "codex",
+      "status": "in_progress",
+      "needsFromUser": "Пока ничего",
+      "nextStep": "Дождаться следующего отчёта и обновить статус",
+      "lastActivityAt": "2026-11-29T13:25:00Z"
+    }
+  ]
+}
