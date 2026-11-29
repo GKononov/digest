@@ -1,0 +1,72 @@
+[
+  {
+    "key": "AW-1",
+    "title": "Hide zero badge in menu bar unless count is needed",
+    "priority": 3,
+    "labels": ["ux", "menubar"],
+    "description": "When no session needs a reply, showing '0' is noisy. Show count only if needs_reply > 0, otherwise a quiet icon. Add setting alwaysShowCount."
+  },
+  {
+    "key": "AW-2",
+    "title": "Add urgency and waiting-time to needs_reply sessions",
+    "priority": 4,
+    "labels": ["ux", "prioritization"],
+    "description": "All needs_reply items look equal. Add urgency levels and show how long a session has been waiting (e.g. 2h / 1d). Sort by urgency then age."
+  },
+  {
+    "key": "AW-3",
+    "title": "One-click open for Cursor and Codex sessions",
+    "priority": 4,
+    "labels": ["integrations", "deeplink"],
+    "description": "Clicking a session should always open the right chat/run. Normalize URL fields for Cursor/Codex/Origin and fail gracefully when a link is missing."
+  },
+  {
+    "key": "AW-4",
+    "title": "Expand session status model with actionable reasons",
+    "priority": 3,
+    "labels": ["reliability", "data-model"],
+    "description": "Replace coarse statuses with actionable ones: awaiting_user_question, awaiting_approval, ci_failed, merge_conflict, idle, done. Show a short reason next to status."
+  },
+  {
+    "key": "AW-5",
+    "title": "Show what changed since last check",
+    "priority": 3,
+    "labels": ["ux", "history"],
+    "description": "Users only see a snapshot. Keep a local 24h changelog and surface new blockers, closed sessions, and escalations in the menu."
+  },
+  {
+    "key": "AW-6",
+    "title": "Compact menu layout for long session details",
+    "priority": 2,
+    "labels": ["ux", "design"],
+    "description": "Long 'needs from you / next step' lines truncate badly on small screens. Use one-line summaries with status badges and move details into a submenu."
+  },
+  {
+    "key": "AW-7",
+    "title": "Reduce manual Codex status updates",
+    "priority": 4,
+    "labels": ["integrations", "codex"],
+    "description": "Codex currently depends on latestUserProvidedStatus and drifts. Add an importer (file/webhook/clipboard) and a one-click status update action from SwiftBar."
+  },
+  {
+    "key": "AW-8",
+    "title": "Notify on transition to needs_reply",
+    "priority": 4,
+    "labels": ["reliability", "notifications"],
+    "description": "Passive menu badge is easy to miss. Send macOS notifications when a session becomes needs_reply, with dedupe and quiet hours."
+  },
+  {
+    "key": "AW-9",
+    "title": "One-click installer and setup wizard",
+    "priority": 3,
+    "labels": ["onboarding", "ux"],
+    "description": "Brew/scripts/paths are too hard for non-technical users. Ship a simple installer and a wizard that connects sources and verifies the badge works."
+  },
+  {
+    "key": "AW-10",
+    "title": "Profiles and filters for many sessions",
+    "priority": 2,
+    "labels": ["ux", "scale"],
+    "description": "With 10+ sessions across projects, one flat list is unusable. Add profiles (Work/Side/Team) and filters by source/repo, plus optional shared team feed."
+  }
+]
