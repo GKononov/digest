@@ -2,6 +2,20 @@
 
 This project adds a macOS menu bar dashboard (SwiftBar) for your agent sessions.
 
+## Todoist backlog for agents
+
+Improvement tickets live in Todoist and are seeded from `todoist/improvement_tickets.json`.
+
+```bash
+# create/sync tickets into Todoist project "Agent Watch Improvements"
+TODOIST_API_TOKEN=... python3 scripts/todoist_client.py sync
+
+# agent takes the next ticket
+TODOIST_API_TOKEN=... python3 scripts/todoist_client.py next
+```
+
+See `todoist/AGENT_WORKFLOW.md` for the full agent workflow.
+
 ## What it shows
 
 - Menu bar badge: how many sessions are in `needs_reply`
