@@ -2,6 +2,11 @@
 
 This project adds a macOS menu bar dashboard (SwiftBar) for your agent sessions.
 
+## Automation
+
+PR → approve + green CI → auto-merge → release.  
+Policy and required GitHub settings: [`docs/AUTOMATION.md`](docs/AUTOMATION.md).
+
 ## Todoist backlog for agents
 
 Improvement tickets live in Todoist and are seeded from `todoist/improvement_tickets.json`.

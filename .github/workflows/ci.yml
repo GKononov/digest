@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Syntax-check Python scripts
+        run: |
+          python -m py_compile scripts/todoist_client.py
+          python -m py_compile scripts/build_swiftbar_feed.py
+          python -m py_compile swiftbar/agent-sessions.1m.py
+
+      - name: Validate ticket backlog JSON
+        run: python -m json.tool todoist/improvement_tickets.json > /dev/null
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web deps
+        working-directory: web
+        run: npm ci
+
+      - name: Typecheck / lint web
+        working-directory: web
+        run: |
+          npx tsc --noEmit
+          npm run lint

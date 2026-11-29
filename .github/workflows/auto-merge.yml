@@ -1,0 +1,119 @@
+name: Auto merge on approval + green CI
+
+on:
+  pull_request_review:
+    types: [submitted]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: read
+
+concurrency:
+  group: automerge-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  maybe-merge:
+    name: Merge when ready
+    runs-on: ubuntu-latest
+    # Only react to approvals, or to successful CI runs that belong to a PR.
+    if: >
+      (github.event_name == 'pull_request_review' && github.event.review.state == 'approved') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'pull_request')
+    steps:
+      - name: Resolve PR number
+        id: pr
+        uses: actions/github-script@v7
+        with:
+          script: |
+            let prNumber = null;
+            if (context.eventName === 'pull_request_review') {
+              prNumber = context.payload.pull_request.number;
+            } else if (context.eventName === 'workflow_run') {
+              const prs = context.payload.workflow_run.pull_requests || [];
+              if (prs.length === 1) prNumber = prs[0].number;
+            }
+            if (!prNumber) {
+              core.setFailed('Could not resolve a single pull request number');
+              return;
+            }
+            core.setOutput('number', String(prNumber));
+
+      - name: Check approval + CI, then merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+
+          # Never target main as a head branch; only merge PRs into the default branch.
+          BASE="$(gh pr view "$PR_NUMBER" --json baseRefName --jq .baseRefName)"
+          HEAD="$(gh pr view "$PR_NUMBER" --json headRefName --jq .headRefName)"
+          STATE="$(gh pr view "$PR_NUMBER" --json state --jq .state)"
+          DRAFT="$(gh pr view "$PR_NUMBER" --json isDraft --jq .isDraft)"
+
+          echo "PR #$PR_NUMBER ($HEAD -> $BASE), state=$STATE draft=$DRAFT"
+
+          if [[ "$STATE" != "OPEN" ]]; then
+            echo "PR is not open; skipping"
+            exit 0
+          fi
+          if [[ "$DRAFT" == "true" ]]; then
+            echo "PR is draft; skipping"
+            exit 0
+          fi
+          if [[ "$BASE" != "main" ]]; then
+            echo "Base branch is '$BASE' (expected main); skipping"
+            exit 0
+          fi
+          if [[ "$HEAD" == "main" ]]; then
+            echo "Refusing to merge a PR whose head is main"
+            exit 1
+          fi
+
+          # Require at least one approving review that is still valid.
+          APPROVALS="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/reviews" \
+            --jq '[.[] | select(.state=="APPROVED")] | length')"
+          if [[ "$APPROVALS" -lt 1 ]]; then
+            echo "No approving reviews yet; waiting"
+            exit 0
+          fi
+
+          # Require all check runs / status checks to be successful (or skipped/neutral).
+          # Fail / pending / cancelled block merge.
+          HEAD_SHA="$(gh pr view "$PR_NUMBER" --json headRefOid --jq .headRefOid)"
+          ROLLUP="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/check-runs" --paginate \
+            --jq '
+              [.check_runs[]
+                | select(.name != "Merge when ready")
+                | {status: .status, conclusion: (.conclusion // "pending")}]
+              | if length == 0 then "missing"
+                elif any(.status != "completed") then "blocked"
+                elif any(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out" or .conclusion == "action_required") then "blocked"
+                elif all(.conclusion == "success" or .conclusion == "skipped" or .conclusion == "neutral") then "green"
+                else "blocked" end
+            ')"
+
+          # Also consider combined commit status (legacy statuses).
+          COMBINED="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/status" --jq .state)"
+
+          echo "check-runs=$ROLLUP combined-status=$COMBINED approvals=$APPROVALS"
+
+          if [[ "$ROLLUP" == "missing" && "$COMBINED" == "pending" ]]; then
+            echo "No checks reported yet; waiting"
+            exit 0
+          fi
+          if [[ "$ROLLUP" == "blocked" || "$COMBINED" == "failure" || "$COMBINED" == "pending" || "$COMBINED" == "error" ]]; then
+            echo "CI not green yet; waiting"
+            exit 0
+          fi
+
+          echo "Approval + green CI confirmed — merging PR #$PR_NUMBER"
+          gh pr merge "$PR_NUMBER" --squash --delete-branch
