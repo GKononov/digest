@@ -66,7 +66,7 @@ If your watchlist is in Cursor Agent Store, generate SwiftBar feed from it:
 
 ```bash
 python3 scripts/build_swiftbar_feed.py \
-  --watchlist "/Users/<you>/Library/Application Support/Cursor/AgentStores/<store-id>/files/session-watchlist.json" \
+  --watchlist "$HOME/path/to/session-watchlist.json" \
   --out "$HOME/Library/Application Support/SwiftBar/session-monitor/sessions.json"
 ```
 
@@ -76,38 +76,12 @@ Run this command whenever watchlist changes.
 
 ## 5) Optional: auto-sync every 5 minutes (LaunchAgent)
 
-Create file `~/Library/LaunchAgents/com.agent.sessions.sync.plist` with your paths:
+Create `~/Library/LaunchAgents/com.agent.sessions.sync.plist` and point it to:
+- this repo's `scripts/build_swiftbar_feed.py`
+- your local watchlist path
+- the SwiftBar `sessions.json` output path
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>
-  <string>com.agent.sessions.sync</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>/usr/bin/python3</string>
-    <string>/ABSOLUTE/PATH/TO/scripts/build_swiftbar_feed.py</string>
-    <string>--watchlist</string>
-    <string>/Users/&lt;you&gt;/Library/Application Support/Cursor/AgentStores/&lt;store-id&gt;/files/session-watchlist.json</string>
-    <string>--out</string>
-    <string>/Users/&lt;you&gt;/Library/Application Support/SwiftBar/session-monitor/sessions.json</string>
-  </array>
-  <key>StartInterval</key>
-  <integer>300</integer>
-  <key>RunAtLoad</key>
-  <true/>
-</dict>
-</plist>
-```
-
-Load it:
-
-```bash
-launchctl unload ~/Library/LaunchAgents/com.agent.sessions.sync.plist 2>/dev/null || true
-launchctl load ~/Library/LaunchAgents/com.agent.sessions.sync.plist
-```
+Then load it with `launchctl`.
 
 ---
 
@@ -151,7 +125,7 @@ Keep these files local and never commit them:
 - Your real `session-watchlist.json` with tracked session IDs
 - Generated runtime feed file (`~/Library/Application Support/SwiftBar/session-monitor/sessions.json`)
 - Any local monitor memory/state files
-- Any machine-specific absolute paths (for example `/Users/<name>/...`) containing personal info
+- Any machine-specific absolute paths containing personal info
 
 This repo includes only code and a sanitized example file (`swiftbar/sessions.example.json`).
 
