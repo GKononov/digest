@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SyncTodoistButton } from "@/components/SyncTodoistButton";
 import { getTicketDefs } from "@/lib/todoist";
 import sessionsPayload from "@/data/sessions.example.json";
 import {
@@ -56,9 +57,7 @@ export default function HomePage() {
           <Link className="button button-primary" href="/api/todoist/backlog">
             Открыть бэклог JSON
           </Link>
-          <Link className="button button-ghost" href="/api/todoist/sync">
-            Sync Todoist
-          </Link>
+          <SyncTodoistButton />
         </div>
       </section>
 

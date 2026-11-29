@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
+import { assertSameOrigin, publicErrorMessage, rateLimit, requireAppViewer } from "@/lib/apiGuard";
 import { syncBacklog } from "@/lib/todoist";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const identity = await requireAppViewer(request);
+  if (identity instanceof Response) return identity;
+
+  const csrf = assertSameOrigin(request);
+  if (csrf) return csrf;
+
+  const limited = rateLimit(`sync:${identity.sub}`, 5, 60_000);
+  if (limited) return limited;
+
   const token = process.env.TODOIST_API_TOKEN?.trim();
   if (!token) {
     return NextResponse.json(
@@ -16,15 +26,14 @@ export async function POST() {
 
   try {
     const result = await syncBacklog(token);
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json(
+      { ok: true, ...result },
+      { headers: { "cache-control": "private, no-store" } },
+    );
   } catch (error) {
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : "Unknown error" },
-      { status: 500 },
+      { ok: false, error: publicErrorMessage(error) },
+      { status: 500, headers: { "cache-control": "private, no-store" } },
     );
   }
-}
-
-export async function GET() {
-  return POST();
 }

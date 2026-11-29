@@ -37,20 +37,24 @@ async function todoistFetch(
     cache: "no-store",
   });
   if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(`Todoist ${method} ${path}: ${res.status} ${detail}`);
+    // Do not include upstream body in thrown errors (avoids leaking account details to clients).
+    throw new Error(`Todoist ${method} ${path}: ${res.status}`);
   }
   if (res.status === 204) return null;
   return res.json();
 }
 
-export async function ensureProject(token: string) {
+export async function findProject(token: string) {
   const projects = (await todoistFetch(token, "GET", "/projects")) as Array<{
     id: string;
     name: string;
     url?: string;
   }>;
-  const existing = projects.find((p) => p.name === PROJECT_NAME);
+  return projects.find((p) => p.name === PROJECT_NAME) || null;
+}
+
+export async function ensureProject(token: string) {
+  const existing = await findProject(token);
   if (existing) return existing;
   return (await todoistFetch(token, "POST", "/projects", { name: PROJECT_NAME })) as {
     id: string;
