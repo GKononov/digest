@@ -1,0 +1,74 @@
+name: Release on merge to main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    # Skip empty/docs-only noise only if the push has no meaningful changes; always allow manual dispatch.
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute next version
+        id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          LATEST="$(gh release list --limit 1 --json tagName --jq '.[0].tagName // empty' || true)"
+          if [[ -z "$LATEST" ]]; then
+            NEXT="v0.1.0"
+          else
+            # bump patch: v1.2.3 -> v1.2.4
+            NEXT="$(LATEST_TAG="$LATEST" python - <<'PY'
+          import os
+          tag = os.environ["LATEST_TAG"].lstrip("v")
+          parts = [int(x) for x in tag.split(".")]
+          while len(parts) < 3:
+              parts.append(0)
+          parts[2] += 1
+          print("v" + ".".join(map(str, parts[:3])))
+          PY
+          )"
+          fi
+          echo "tag=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "Previous=$LATEST Next=$NEXT"
+
+      - name: Build release notes
+        id: notes
+        run: |
+          set -euo pipefail
+          {
+            echo "## Changes"
+            echo
+            git log -1 --pretty=format:'- %s (%h) by %an'
+            echo
+            echo
+            echo "Coordinator waits for merge, then this workflow cuts the release."
+          } > /tmp/notes.md
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.version.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; skipping"
+            exit 0
+          fi
+          gh release create "$TAG" \
+            --title "$TAG" \
+            --notes-file /tmp/notes.md \
+            --target main
