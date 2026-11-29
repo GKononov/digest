@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { getTicketDefs } from "@/lib/todoist";
 import sessionsPayload from "@/data/sessions.example.json";
+import {
+  formatWaitingAge,
+  normalizeUrgency,
+  sortSessionsByUrgencyThenAge,
+  waitingAgeMs,
+  waitingAnchorIso,
+} from "@/lib/sessionUrgency";
 
 const STATUS_LABEL: Record<string, string> = {
   needs_reply: "Ждёт ответа",
@@ -9,6 +16,12 @@ const STATUS_LABEL: Record<string, string> = {
   waiting_external: "Внешнее ожидание",
   done: "Готово",
   unknown: "Неясно",
+};
+
+const URGENCY_LABEL: Record<string, string> = {
+  high: "высокий",
+  medium: "средний",
+  low: "низкий",
 };
 
 function fmt(iso?: string | null) {
@@ -25,7 +38,7 @@ function fmt(iso?: string | null) {
 }
 
 export default function HomePage() {
-  const sessions = sessionsPayload.sessions;
+  const sessions = sortSessionsByUrgencyThenAge(sessionsPayload.sessions);
   const waiting = sessions.filter((s) => s.status === "needs_reply").length;
   const tickets = [...getTicketDefs()].sort((a, b) => b.priority - a.priority).slice(0, 6);
 
@@ -69,7 +82,10 @@ export default function HomePage() {
           <h2>Сессии</h2>
           <p className="section-copy">Что нужно от тебя и следующий шаг по каждой активной сессии.</p>
           <div className="list">
-            {sessions.map((session) => (
+            {sessions.map((session) => {
+              const urgency = normalizeUrgency(session.urgency);
+              const age = formatWaitingAge(waitingAgeMs(waitingAnchorIso(session)));
+              return (
               <article key={session.id} className="item">
                 <div className="item-top">
                   <h3>{session.name}</h3>
@@ -78,6 +94,9 @@ export default function HomePage() {
                   </span>
                 </div>
                 <div className="meta">
+                  <div>
+                    <strong>Срочность:</strong> {URGENCY_LABEL[urgency]} · <strong>ждёт</strong> {age}
+                  </div>
                   <div>
                     <strong>Нужно от тебя:</strong> {session.needsFromUser}
                   </div>
@@ -94,7 +113,8 @@ export default function HomePage() {
                   ) : null}
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         </div>
 

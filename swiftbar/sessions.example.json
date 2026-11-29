@@ -1,21 +1,35 @@
 {
-  "updatedAt": "2026-11-29T13:37:00Z",
+  "updatedAt": "2026-11-29T15:30:00Z",
   "sessions": [
     {
       "id": "cursor-bc-123",
       "name": "Cursor: backend-fix",
       "source": "cursor",
       "status": "needs_reply",
+      "urgency": "high",
+      "waitingSince": "2026-11-28T10:00:00Z",
       "needsFromUser": "Подтверди, можно ли менять схему БД",
       "nextStep": "После подтверждения применить миграцию и прогнать тесты",
       "lastActivityAt": "2026-11-29T13:30:00Z",
       "url": "https://cursor.com/agents/bc-123"
     },
     {
+      "id": "cursor-bc-789",
+      "name": "Cursor: docs update",
+      "source": "cursor",
+      "status": "needs_reply",
+      "urgency": "low",
+      "waitingSince": "2026-11-29T12:00:00Z",
+      "needsFromUser": "Ок ли тон README?",
+      "nextStep": "Внести правки по комментарию",
+      "lastActivityAt": "2026-11-29T12:05:00Z"
+    },
+    {
       "id": "codex-digest",
       "name": "Codex: дайджест",
       "source": "codex",
       "status": "in_progress",
+      "urgency": "medium",
       "needsFromUser": "Пока ничего",
       "nextStep": "Дождаться следующего отчёта и обновить статус",
       "lastActivityAt": "2026-11-29T13:25:00Z"

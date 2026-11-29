@@ -44,6 +44,8 @@ def main() -> None:
                 "name": f"Cursor: {bcid}",
                 "source": "cursor",
                 "status": "unknown",
+                "urgency": "medium",
+                "waitingSince": None,
                 "needsFromUser": "Обновится после первого мониторинг-отчёта",
                 "nextStep": "Дождаться обновления статуса",
                 "lastActivityAt": None,
@@ -62,6 +64,8 @@ def main() -> None:
                 "name": f"Codex: {label}",
                 "source": "codex",
                 "status": "needs_reply" if not status_text else "in_progress",
+                "urgency": "high" if not status_text else "medium",
+                "waitingSince": None if status_text else _now_iso(),
                 "needsFromUser": (
                     "Пришли последний ответ агента и текущий блокер"
                     if not status_text
